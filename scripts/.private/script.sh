@@ -122,8 +122,8 @@ while getopts 'SRvh' option; do
 		S) privileges true false;;
 		R) privileges false true;;
 		v) echo "$version"; exit 0;;
-		h) usage; exit 1;;
-		*) exit 2;;
+		h) usage; exit 2;;
+		*) exit 1;;
 	esac
 done
 shift $((OPTIND-1))
