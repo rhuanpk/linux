@@ -9,6 +9,7 @@ separete() {
 stdins() {
 	# stdin is a named pipe
 	if [ -p '/dev/stdin' ]; then
+		#echo "VALUE: $(< /dev/stdin)"
 		#echo "VALUE: $(cat -)"
 		read; cat <<- EOF
 			$hifens PIPE $hifens
