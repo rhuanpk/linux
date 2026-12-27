@@ -1,5 +1,8 @@
 #!/bin/bash
 
+readonly script="$(basename "$0")"
+readonly version='3.0.0'
+
 usage() {
 cat << EOF
 $script v$version
@@ -40,6 +43,9 @@ DESCRIPTION
 		cd ~/Music/
 	2. Create the playlist in current directory and pass the musics relatively:
 		$script rock.m3u8 Evanescence/ 'Linkin Park/Carousel.mp3' 'Linkin Park/In the End.mp3'
+
+	If using pipe or redirect prefer put each path per line.
+	If passing all paths in one line, avoid escape spaces with single quotes, uses backslashes.
 
 USAGE
 	$script <playlist> <music>[ ...]
@@ -101,8 +107,12 @@ affend() {
 	sed -i "${line}r"<(extinf "$music" "$seconds" "$title") "$playlist_path"
 }
 
-readonly script="$(basename "$0")"
-readonly version='2.0.0'
+pather() {
+	paths="${1:?need a path to build musics}"
+	while read music; do
+		musics+=("$music")
+	done < <(find "$paths" -type f -name \*.mp3)
+}
 
 while getopts 'vh' option; do
 	case "$option" in
@@ -129,7 +139,7 @@ if [ -f "$playlist_path" ]; then
 		$script: 1) merge news
 		$script: 2) replace it
 	EOF
-	read -p "$script: choose: "
+	read -p "$script: choose: " < /dev/tty
 
 	case "$REPLY" in
 		1) flag_merge='true';;
@@ -138,8 +148,25 @@ if [ -f "$playlist_path" ]; then
 	esac
 fi
 
+if [[ -t '0' && "$#" -gt '0' ]]; then
+	for item; do
+		pather "$item"
+	done
+else
+	while read -rt 1 item; do
+		if [ -e "$item" ]; then
+			pather "$item"
+		else
+			read -a items <<< "$item"
+			for music in "${items[@]}"; do
+				pather "$music"
+			done
+		fi
+	done < '/dev/stdin'
+fi
+
 if "${flag_merge:-false}"; then
-	while read music; do
+	for music in "${musics[@]}"; do
 		if grep -qF "$music" "$playlist_path"; then
 			skipping "$music"
 			continue
@@ -154,11 +181,11 @@ if "${flag_merge:-false}"; then
 		else
 			affend "$music" "$playlist_line"
 		fi
-	done < <(find "$@" -type f -name \*.mp3)
+	done
 else
 	echo "$playlist_header" > "$playlist_path"
-	while read music; do
+	for music in "${musics[@]}"; do
 		processing "$music"
 		append "$music"
-	done < <(find "$@" -type f -name \*.mp3)
+	done
 fi
