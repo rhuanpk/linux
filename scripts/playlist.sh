@@ -1,7 +1,7 @@
 #!/bin/bash
 
 readonly script="$(basename "$0")"
-readonly version='3.0.0'
+readonly version='3.0.1'
 
 usage() {
 cat << EOF
@@ -78,7 +78,7 @@ infos() {
 	title="$(exiftool -t -S -Title "$music")"
 	duration="$(exiftool -t -S -Duration "$music" | cut -d' ' -f1)"
 	seconds="$(seconds "$duration")"
-	echo "title=\"$title\"; duration=\"$duration\"; seconds=\"$seconds\""
+	echo "title=${title@Q}; duration=${duration@Q}; seconds=${seconds@Q}"
 }
 
 extinf() {
