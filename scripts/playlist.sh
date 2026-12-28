@@ -1,7 +1,14 @@
 #!/bin/bash
 
 readonly script="$(basename "$0")"
-readonly version='3.0.1'
+readonly version='3.1.0'
+
+readonly playlist_header='#EXTM3U'
+readonly playlist_info='#EXTINF'
+
+flag_clean='false'
+flag_merge='false'
+flag_replace='false'
 
 usage() {
 cat << EOF
@@ -49,6 +56,17 @@ DESCRIPTION
 
 USAGE
 	$script <playlist> <music>[ ...]
+
+	$script -c <playlist>
+
+	$script [<options>]
+
+OPTIONS
+	-c: Cleans the playlist by removing unfound entries
+
+	-v: Prints the version and exit
+
+	-h: Prints this usage and exit
 EOF
 }
 
@@ -60,6 +78,16 @@ processing() {
 skipping() {
 	music="${1:?need a music to print process}"
 	echo "$script: skipping ${music@Q}"
+}
+
+removing() {
+	music="${1:?need a music to print process}"
+	echo "$script: removing ${music@Q}"
+}
+
+backup() {
+	playlist="${1:?need a playlist file to backup}"
+	cp -fv "$playlist" "/tmp/${playlist%.m3u8}_$(date '+%y%m%d-%H%M%S').m3u8"
 }
 
 seconds() {
@@ -114,8 +142,9 @@ pather() {
 	done < <(find "$paths" -type f -name \*.mp3)
 }
 
-while getopts 'vh' option; do
+while getopts 'cvh' option; do
 	case "$option" in
+		c) flag_clean='true';;
 		v) echo "$version"; exit 0;;
 		h) usage; exit 1;;
 		*) exit 2;;
@@ -123,14 +152,24 @@ while getopts 'vh' option; do
 done
 shift $((OPTIND-1))
 
-readonly playlist_header='#EXTM3U'
-readonly playlist_info='#EXTINF'
 readonly playlist_path="${1:?need a m3u8 file path to manipulate}"
 shift 1
 
 if [[ ! "$playlist_path" =~ \.m3u8$ ]]; then
 	echo "$script: first argument appers not be a m3u8 file path"
 	exit 1
+fi
+
+if "$flag_clean"; then
+	backup "$playlist_path"
+	while read path; do
+		if [ ! -e "$path" ]; then
+			removing "$path"
+			line="$(grep -nF "$path" "$playlist_path" | cut -d: -f1)"
+			sed -i "$((line-2)),+2d" "$playlist_path"
+		fi
+	done < <(sed '/^#/d;/^$/d' "$playlist_path" | sort -u)
+	exit
 fi
 
 if [ -f "$playlist_path" ]; then
@@ -165,7 +204,8 @@ else
 	done < '/dev/stdin'
 fi
 
-if "${flag_merge:-false}"; then
+if "$flag_merge"; then
+	backup "$playlist_path"
 	for music in "${musics[@]}"; do
 		if grep -qF "$music" "$playlist_path"; then
 			skipping "$music"
