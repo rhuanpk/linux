@@ -1,7 +1,7 @@
 #!/bin/bash
 
-readonly script="$(basename "$0")"
 readonly version='3.1.0'
+readonly script="$(basename "$0")"
 
 readonly playlist_header='#EXTM3U'
 readonly playlist_info='#EXTINF'
