@@ -104,7 +104,7 @@ make-date() {
 cleanup-history() {
 	files=("${ARRAY_PATHWAY_BACKUP['history']}"/*)
 	for file in ${files[@]: 0:$((${#files[@]}-1))}; do
-		find "$file" -mtime +2 -exec rm -f '{}' \;
+		find "$file" -mtime +7 -exec rm -f '{}' \;
 	done
 }
 
